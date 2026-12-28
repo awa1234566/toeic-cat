@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多益單字喵</title>
+<meta name="claude:search" content="多益 TOEIC 常考單字學習 App。每回合固定 30 字，含詞性、音標、發音、中文與可愛圖示，可翻卡、測驗，不熟單字收進不熟表單。TOEIC vocabulary flashcards and quiz in Traditional Chinese.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 版面：單欄手機 App；首頁是貓掌集章卡，回合內是一張大單字卡 */
+:root{
+  --bg:#eaf6f4; --card:#ffffff; --ink:#24414a; --muted:#5f7a80; --line:#cfe5e2;
+  --accent:#0f7c78; --on-accent:#ffffff; --peach:#ffb99a; --peach-soft:#ffe7da;
+  --butter:#ffd766; --good:#2f8a4e; --good-soft:#dcf2e1; --bad:#c2465a; --bad-soft:#fde2e6;
+  --display:"Fredoka","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC",system-ui,"Microsoft JhengHei",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12252a; --card:#1b343b; --ink:#e8f4f2; --muted:#9dbbbd; --line:#2e4f56;
+  --accent:#5fd0c5; --on-accent:#0c2529; --peach:#f0a585; --peach-soft:#4a332c;
+  --butter:#f2c94c; --good:#7fd59a; --good-soft:#1f4532; --bad:#ff94a5; --bad-soft:#4d2631;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#12252a; --card:#1b343b; --ink:#e8f4f2; --muted:#9dbbbd; --line:#2e4f56;
+  --accent:#5fd0c5; --on-accent:#0c2529; --peach:#f0a585; --peach-soft:#4a332c;
+  --butter:#f2c94c; --good:#7fd59a; --good-soft:#1f4532; --bad:#ff94a5; --bad-soft:#4d2631;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1,h2,.display{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:28px} h2{font-size:20px}
+p{margin:0}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+button:active{transform:translateY(1px)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);font-weight:700}
+.good{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 130px}
+.panel{background:var(--card);border-radius:22px;padding:16px;border:2px solid var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.hero{display:flex;gap:14px;align-items:center}
+.hero svg{width:104px;height:104px;flex:none}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.stamp{aspect-ratio:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);line-height:1.15;font-variant-numeric:tabular-nums}
+.stamp small{font-size:11px;color:var(--muted)}
+.stamp.doing{border-style:dashed;border-color:var(--accent)}
+.stamp.done{background:var(--peach-soft);border-color:var(--peach)}
+.stamp.done small{color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.flash{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px 16px}
+.pic{width:130px;height:130px;display:grid;place-items:center;font-size:68px;line-height:1;background:var(--peach-soft);border-radius:46% 54% 52% 48%/55% 48% 52% 45%}
+.word{font-family:var(--display);font-size:clamp(30px,9vw,46px);overflow-wrap:anywhere;line-height:1.15}
+.pos{display:inline-block;background:var(--butter);color:#3d3000;border-radius:8px;padding:0 8px;font-size:13px;font-weight:700}
+.ipa{color:var(--muted)}
+.zh{font-size:22px;font-weight:700}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.item .e{font-size:28px;width:38px;text-align:center;flex:none}
+.item .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.item b{font-family:var(--display);font-size:18px;margin-right:6px}
+.item button{flex:none;padding:4px 10px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;padding:12px 14px}
+.opts button:disabled{cursor:default;opacity:1;color:var(--ink)}
+.opts button.good{color:var(--good)} .opts button.bad{color:var(--bad)}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%}
+.say{min-height:1.6em;font-weight:700}
+@media (prefers-reduced-motion:no-preference){
+  .hop{animation:hop .5s ease}
+  @keyframes hop{40%{transform:translateY(-10px) rotate(-3deg)}}
+}
+</style>
+<meta name="theme-color" content="#0f7c78">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="單字喵">
+</head>
+<body>
+<main id="app">載入單字中…</main>
+<script src="words.js"></script>
+<script>
+"use strict";
+const SIZE = 30;
+const WORDS = (window.WORDS_RAW || "").trim().split("\n").filter(Boolean).map(l => {
+  const [w,p,ipa,zh,tier,emo] = l.split("|");
+  return {w,p,ipa,zh,tier:+tier,emo};
+});
+const BY = new Map(WORDS.map(x => [x.w, x]));
+const ROUNDS = Math.ceil(WORDS.length / SIZE);
+const KEY = "toeicCat.v1";
+const app = document.getElementById("app");
+
+let S = {u:{}, k:{}, r:{}, last:1};
+let canSave = true;
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { canSave = false; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { canSave = false; } }
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const roundWords = n => WORDS.slice((n-1)*SIZE, n*SIZE);
+const rinfo = n => S.r[n] || (S.r[n] = {});
+const unfamiliar = () => Object.keys(S.u).map(w => BY.get(w)).filter(Boolean);
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function speak(text, rate){
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = rate || 0.9;
+  const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+/* 原創吉祥物：單字喵 */
+function cat(mood){
+  const eyes = mood === "cheer"
+    ? '<path d="M34 56q7-9 14 0M72 56q7-9 14 0" fill="none" stroke="#3b2a26" stroke-width="4" stroke-linecap="round"/>'
+    : '<circle cx="42" cy="56" r="6" fill="#3b2a26"/><circle cx="78" cy="56" r="6" fill="#3b2a26"/><circle cx="44" cy="54" r="2" fill="#fff"/><circle cx="80" cy="54" r="2" fill="#fff"/>';
+  const mouth = mood === "oops"
+    ? '<path d="M50 80q10-8 20 0" fill="none" stroke="#3b2a26" stroke-width="3" stroke-linecap="round"/><path d="M87 62q7 11 0 13q-7-2 0-13" fill="#7cc7f0"/>'
+    : '<path d="M48 72q6 9 12 0q6 9 12 0" fill="none" stroke="#3b2a26" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg class="hop" viewBox="0 0 120 120" role="img" aria-label="單字喵">
+  <path d="M18 52L20 10L50 28ZM102 52L100 10L70 28Z" fill="#ffb26b"/><path d="M25 38L26 20L40 29ZM95 38L94 20L80 29Z" fill="#ffd9d0"/>
+  <ellipse cx="60" cy="66" rx="47" ry="42" fill="#ffc988"/><path d="M50 26q2 8 0 14M60 24v17M70 26q-2 8 0 14" stroke="#e8934a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="60" cy="78" rx="24" ry="17" fill="#fff6ea"/>${eyes}
+  <circle cx="28" cy="70" r="7" fill="#ff9d9d" opacity=".65"/><circle cx="92" cy="70" r="7" fill="#ff9d9d" opacity=".65"/>
+  <path d="M56 66h8l-4 5z" fill="#e56b6f"/>${mouth}
+  <path d="M24 100q36 18 72 0" stroke="#0f7c78" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="110" r="7" fill="#ffd766"/></svg>`;
+}
+
+/* ---------- 畫面狀態 ---------- */
+let V = {name:"home"};
+function go(v){ V = v; render(); window.scrollTo(0,0); }
+const back = `<button data-act="home">← 回首頁</button>`;
+
+function render(){
+  ({home:vHome, round:vRound, list:vList, quiz:vQuiz, result:vResult, search:vSearch, backup:vBackup})[V.name]();
+}
+
+function vHome(){
+  const done = Object.values(S.r).filter(r => r.done).length;
+  const seen = new Set([...Object.keys(S.k), ...Object.keys(S.u)]).size;
+  const nU = unfamiliar().length;
+  let next = 1; while (next < ROUNDS && S.r[next] && S.r[next].done) next++;
+  const page = V.page ?? Math.floor((next-1)/50);
+  const pages = Math.ceil(ROUNDS/50);
+  let stamps = "";
+  for (let n = page*50+1; n <= Math.min(ROUNDS,(page+1)*50); n++){
+    const r = S.r[n] || {};
+    const doing = !r.done && roundWords(n).some(x => S.k[x.w] || S.u[x.w]);
+    stamps += `<button class="stamp ${r.done?"done":doing?"doing":""}" data-act="open" data-n="${n}" aria-label="第 ${n} 回合${r.done?"，已完成":""}">
+      <span>${r.done?"✅":n}</span><small>${r.done? n : ""}${r.best!=null ? (r.done?" · ":"")+r.best+"分" : ""}</small></button>`;
+  }
+  let opts = "";
+  for (let p=0;p<pages;p++) opts += `<option value="${p}" ${p===page?"selected":""}>第 ${p*50+1}–${Math.min(ROUNDS,(p+1)*50)} 回合</option>`;
+  app.innerHTML = `
+  <div class="hero">${cat(done?"cheer":"happy")}<div><h1>多益單字喵</h1>
+    <p class="muted">${WORDS.length.toLocaleString()} 個單字・${ROUNDS} 回合・每回合 ${SIZE} 字</p></div></div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><b>完成 ${done} / ${ROUNDS} 回合</b><span class="muted">學過 ${seen} 字・不熟 ${nU} 字</span></div>
+    <div class="bar" style="margin:8px 0 14px"><i style="width:${done/ROUNDS*100}%"></i></div>
+    <div class="row">
+      <button class="primary grow" data-act="open" data-n="${next}">▶ 學第 ${next} 回合</button>
+      <button class="bad grow" data-act="list">📒 不熟表單（${nU}）</button>
+    </div>
+  </div>
+  <div class="row"><button class="grow" data-act="search">🔍 查單字</button><button class="grow" data-act="backup">💾 備份進度</button></div>
+  <div class="panel">
+    <h2>回合集章卡</h2>
+    <p class="muted" style="margin-bottom:10px">回合 1 起是最常考單字，越後面越進階。</p>
+    <select id="pageSel" aria-label="選擇回合範圍" style="margin-bottom:12px">${opts}</select>
+    <div class="stamps">${stamps}</div>
+  </div>
+  ${canSave?"":'<p class="muted">這個瀏覽器無法儲存資料，關閉後進度會消失。</p>'}`;
+  document.getElementById("pageSel").onchange = e => { V.page = +e.target.value; render(); };
+}
+
+function openRound(n){
+  const ws = roundWords(n);
+  const i = ws.findIndex(x => !S.k[x.w] && !S.u[x.w]);
+  S.last = n; save();
+  go({name:"round", n, i: i<0?0:i, mode:"card"});
+}
+
+const tag = x => `<span class="pos">${esc(x.p)}</span> <span class="ipa">/${esc(x.ipa)}/</span>`;
+
+function itemHTML(x){
+  return `<div class="item"><span class="e">${x.emo}</span>
+    <div class="t"><b>${esc(x.w)}</b>${tag(x)}<br>${esc(x.zh)}</div>
+    <button data-act="say" data-w="${esc(x.w)}" aria-label="播放 ${esc(x.w)} 發音">🔊</button>
+    <button class="${S.u[x.w]?"bad":""}" data-act="toggle" data-w="${esc(x.w)}" aria-pressed="${!!S.u[x.w]}">${S.u[x.w]?"不熟":S.k[x.w]?"熟悉":"標記"}</button></div>`;
+}
+
+function vRound(){
+  const n = V.n, ws = roundWords(n), r = S.r[n] || {};
+  const rated = ws.filter(x => S.k[x.w] || S.u[x.w]).length;
+  const tabs = [["card","🃏 翻卡"],["list","📋 清單"],["quiz","✏️ 測驗"]]
+    .map(([m,t]) => `<button data-act="mode" data-m="${m}" aria-pressed="${V.mode===m}">${t}</button>`).join("");
+  let body = "";
+  if (V.mode === "card"){
+    const x = ws[V.i];
+    body = `<div class="panel flash">
+      <div class="pic" aria-hidden="true">${x.emo}</div>
+      <div class="word">${esc(x.w)}</div>
+      <div>${tag(x)}</div>
+      <div class="zh">${esc(x.zh)}</div>
+      <div class="row" style="justify-content:center">
+        <button data-act="say" data-w="${esc(x.w)}">🔊 發音</button>
+        <button data-act="slow" data-w="${esc(x.w)}">🐢 慢速</button></div>
+      <div class="muted">${S.u[x.w]?"目前標記：不熟":S.k[x.w]?"目前標記：熟悉":"尚未標記"}</div>
+    </div>
+    <div class="row"><button class="bad grow" data-act="rate" data-v="u">😵 不熟</button><button class="good grow" data-act="rate" data-v="k">😺 熟悉</button></div>
+    <div class="row" style="justify-content:space-between"><button data-act="step" data-d="-1">‹ 上一個</button><span class="muted">${V.i+1} / ${ws.length}</span><button data-act="step" data-d="1">下一個 ›</button></div>`;
+  } else {
+    body = `<div class="panel list">${ws.map(itemHTML).join("")}</div>`;
+  }
+  app.innerHTML = `
+  <div class="row" style="justify-content:space-between">${back}<span>
+    <button data-act="round" data-n="${n-1}" ${n<=1?"disabled":""} aria-label="上一回合">‹</button>
+    <button data-act="round" data-n="${n+1}" ${n>=ROUNDS?"disabled":""} aria-label="下一回合">›</button></span></div>
+  <div><h1>第 ${n} 回合 ${r.done?"✅":""}</h1>
+    <p class="muted">已標記 ${rated} / ${ws.length}${r.best!=null?`・測驗最高 ${r.best} 分`:""}</p>
+    <div class="bar"><i style="width:${rated/ws.length*100}%"></i></div></div>
+  <div class="tabs">${tabs}</div>
+  ${r.done && rated===ws.length ? `<div class="panel hero">${cat("cheer")}<div><h2>本回合完成，蓋章！</h2><p class="muted">可以測驗一下，或前往下一回合。</p>
+     <div class="row" style="margin-top:8px"><button class="primary" data-act="mode" data-m="quiz">開始測驗</button>${n<ROUNDS?`<button data-act="round" data-n="${n+1}">下一回合 ›</button>`:""}</div></div></div>`:""}
+  ${body}
+  <button data-act="done">${r.done?"取消本回合打勾":"✔ 手動打勾本回合"}</button>`;
+}
+
+function rate(v){
+  const ws = roundWords(V.n), x = ws[V.i];
+  if (v === "u"){ S.u[x.w] = 1; delete S.k[x.w]; } else { S.k[x.w] = 1; delete S.u[x.w]; }
+  if (ws.every(y => S.k[y.w] || S.u[y.w])) rinfo(V.n).done = 1;
+  save();
+  const after = ws.findIndex((y,i) => i > V.i && !S.k[y.w] && !S.u[y.w]);
+  const any = ws.findIndex(y => !S.k[y.w] && !S.u[y.w]);
+  const wasLast = V.i === ws.length-1;
+  V.i = after >= 0 ? after : any >= 0 ? any : Math.min(V.i+1, ws.length-1);
+  render();
+  if (rinfo(V.n).done && wasLast) window.scrollTo(0,0);
+  speak(ws[V.i].w);
+}
+
+/* ---------- 測驗 ---------- */
+function startQuiz(words, from){
+  go({name:"quiz", from, q: shuffle(words).slice(0,SIZE), i:0, right:0, wrong:[], picked:null, type:null});
+}
+function makeChoices(x){
+  const pool = shuffle(WORDS.filter(y => y.w !== x.w && y.zh !== x.zh && y.p === x.p));
+  const extra = pool.length >= 3 ? pool : shuffle(WORDS.filter(y => y.w !== x.w && y.zh !== x.zh));
+  return shuffle([x, ...extra.slice(0,3)]);
+}
+function vQuiz(){
+  const x = V.q[V.i];
+  if (!V.choices){
+    const types = ["en","zh"].concat("speechSynthesis" in window ? ["listen"] : []);
+    V.type = types[Math.floor(Math.random()*types.length)];
+    V.choices = makeChoices(x);
+    if (V.type === "listen") setTimeout(() => speak(x.w), 150);
+  }
+  const answered = V.picked !== null;
+  const head = V.type === "en" ? `<div class="pic" aria-hidden="true">${x.emo}</div><div class="word">${esc(x.w)}</div><div>${tag(x)}</div>`
+    : V.type === "zh" ? `<div class="pic" aria-hidden="true">${x.emo}</div><div class="zh">${esc(x.zh)}</div><div><span class="pos">${esc(x.p)}</span></div>`
+    : `<div class="pic" aria-hidden="true">🎧</div><div class="zh">聽發音，選出意思</div>`;
+  const opts = V.choices.map((c,i) => {
+    const cls = !answered ? "" : c.w === x.w ? "good" : i === V.picked ? "bad" : "";
+    const mark = cls === "good" ? "⭕ " : cls === "bad" ? "❌ " : "";
+    return `<button class="${cls}" data-act="pick" data-i="${i}" ${answered?"disabled":""}>${mark}${esc(V.type==="zh"?c.w:c.zh)}</button>`;
+  }).join("");
+  const ok = answered && V.choices[V.picked].w === x.w;
+  app.innerHTML = `
+  <div class="row" style="justify-content:space-between"><button data-act="quit">← 離開測驗</button><span class="muted">${V.i+1} / ${V.q.length}・答對 ${V.right}</span></div>
+  <div class="bar"><i style="width:${(V.i+(answered?1:0))/V.q.length*100}%"></i></div>
+  <div class="panel flash">${head}<button data-act="say" data-w="${esc(x.w)}">🔊 再聽一次</button></div>
+  <div class="opts">${opts}</div>
+  ${answered ? `<p class="say" role="status">${ok?"答對了！":`正確答案：${esc(x.w)}（${esc(x.zh)}），已加入不熟表單。`}</p>
+    <button class="primary" data-act="next">${V.i+1<V.q.length?"下一題":"看成績"}</button>` : ""}`;
+}
+function pick(i){
+  const x = V.q[V.i];
+  V.picked = i;
+  if (V.choices[i].w === x.w) V.right++;
+  else { V.wrong.push(x); S.u[x.w] = 1; delete S.k[x.w]; save(); }
+  render();
+}
+function nextQ(){
+  V.i++; V.picked = null; V.choices = null;
+  if (V.i < V.q.length){ render(); window.scrollTo(0,0); return; }
+  const score = Math.round(V.right / V.q.length * 100);
+  if (V.from){ const r = rinfo(V.from); r.best = Math.max(r.best ?? 0, score); r.done = 1; save(); }
+  go({name:"result", from:V.from, score, right:V.right, total:V.q.length, wrong:V.wrong});
+}
+function vResult(){
+  app.innerHTML = `
+  <div class="panel hero">${cat(V.score>=80?"cheer":V.score>=60?"happy":"oops")}<div>
+    <h1>${V.score} 分</h1><p>答對 ${V.right} / ${V.total} 題</p>
+    <p class="muted">${V.from?`第 ${V.from} 回合已打勾 ✅`:"不熟表單測驗完成"}</p></div></div>
+  ${V.wrong.length?`<div class="panel list"><h2>答錯的單字</h2>${V.wrong.map(itemHTML).join("")}</div>`:`<p class="say">全部答對！</p>`}
+  <div class="row">${V.from?`<button class="grow" data-act="open" data-n="${V.from}">回本回合</button>${V.from<ROUNDS?`<button class="primary grow" data-act="open" data-n="${V.from+1}">下一回合 ›</button>`:""}`:`<button class="primary grow" data-act="list">回不熟表單</button>`}${back}</div>`;
+}
+
+/* ---------- 不熟表單 ---------- */
+function vList(){
+  const all = unfamiliar().reverse();
+  V.show = V.show || 60;
+  app.innerHTML = `
+  <div class="row">${back}</div>
+  <div><h1>📒 不熟表單</h1><p class="muted">共 ${all.length} 字。熟了就按右邊的「不熟」改回熟悉。</p></div>
+  ${all.length ? `<div class="row"><button class="primary grow" data-act="quizU">✏️ 測驗不熟單字</button><button class="grow" data-act="copyU">📄 複製整份表單</button></div>
+    <p class="say" id="msg" role="status"></p>
+    <div class="panel list">${all.slice(0,V.show).map(itemHTML).join("")}</div>
+    ${all.length>V.show?'<button data-act="more">顯示更多</button>':""}`
+  : `<div class="panel hero">${cat("happy")}<p>目前沒有不熟的單字。在翻卡按「不熟」或測驗答錯，就會收錄到這裡。</p></div>`}`;
+}
+
+function vSearch(){
+  app.innerHTML = `<div class="row">${back}</div><h1>🔍 查單字</h1>
+  <input id="q" type="search" placeholder="輸入英文或中文" aria-label="查單字">
+  <div class="panel list" id="res"><p class="muted">輸入後顯示最多 40 筆。</p></div>`;
+  const q = document.getElementById("q"), res = document.getElementById("res");
+  const run = () => {
+    V.q = q.value; const s = q.value.trim().toLowerCase();
+    if (!s) return;
+    const hit = WORDS.filter(x => x.w.toLowerCase().startsWith(s) || x.zh.includes(s)).slice(0,40);
+    res.innerHTML = hit.length ? hit.map(itemHTML).join("") : '<p class="muted">找不到，換個關鍵字試試。</p>';
+  };
+  q.value = V.q || ""; q.oninput = run; run();
+}
+
+function vBackup(){
+  app.innerHTML = `<div class="row">${back}</div><h1>💾 備份進度</h1>
+  <p class="muted">進度只存在這台裝置的瀏覽器。換手機或電腦時，把備份碼複製過去再還原。</p>
+  <textarea id="code" rows="6" aria-label="備份碼">${esc(JSON.stringify(S))}</textarea>
+  <div class="row"><button class="primary grow" data-act="copyB">複製備份碼</button><button class="grow" data-act="restore">用上方內容還原</button></div>
+  <p class="say" id="msg" role="status"></p>`;
+}
+
+function copy(text){
+  const msg = document.getElementById("msg");
+  const fail = () => msg.textContent = "無法自動複製，請長按選取後複製。";
+  try { navigator.clipboard.writeText(text).then(() => msg.textContent = "已複製！", fail); } catch (e) { fail(); }
+}
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const d = b.dataset;
+  switch (d.act){
+    case "home": go({name:"home"}); break;
+    case "open": openRound(+d.n); break;
+    case "round": openRound(+d.n); break;
+    case "mode":
+      if (d.m === "quiz") startQuiz(roundWords(V.n), V.n);
+      else { V.mode = d.m; render(); }
+      break;
+    case "say": speak(d.w); break;
+    case "slow": speak(d.w, 0.55); break;
+    case "rate": rate(d.v); break;
+    case "step": V.i = (V.i + +d.d + roundWords(V.n).length) % roundWords(V.n).length; render(); speak(roundWords(V.n)[V.i].w); break;
+    case "toggle": {
+      const w = d.w;
+      if (S.u[w]){ delete S.u[w]; S.k[w] = 1; } else { S.u[w] = 1; delete S.k[w]; }
+      if (V.name === "round" && roundWords(V.n).every(y => S.k[y.w] || S.u[y.w])) rinfo(V.n).done = 1;
+      save(); const y = window.scrollY; render(); window.scrollTo(0,y); break;
+    }
+    case "done": { const r = rinfo(V.n); r.done = r.done?0:1; save(); render(); break; }
+    case "pick": pick(+d.i); break;
+    case "next": nextQ(); break;
+    case "quit": V.from ? openRound(V.from) : go({name:"list"}); break;
+    case "list": go({name:"list"}); break;
+    case "more": V.show += 60; render(); break;
+    case "quizU": startQuiz(unfamiliar(), 0); break;
+    case "copyU": copy(unfamiliar().map(x => `${x.w}\t${x.p}\t/${x.ipa}/\t${x.zh}`).join("\n")); break;
+    case "search": go({name:"search"}); break;
+    case "backup": go({name:"backup"}); break;
+    case "copyB": copy(document.getElementById("code").value); break;
+    case "restore": {
+      const msg = document.getElementById("msg");
+      try {
+        const o = JSON.parse(document.getElementById("code").value);
+        if (!o || typeof o.u !== "object" || typeof o.k !== "object" || typeof o.r !== "object") throw 0;
+        S = o; save(); msg.textContent = "還原完成！";
+      } catch (err) { msg.textContent = "備份碼格式不對，請貼上完整內容。"; }
+      break;
+    }
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (V.name !== "round" || V.mode !== "card" || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const len = roundWords(V.n).length;
+  if (e.key === "1") rate("u");
+  else if (e.key === "2") rate("k");
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft"){ V.i = (V.i + (e.key==="ArrowRight"?1:-1) + len) % len; render(); }
+});
+
+if (!WORDS.length) app.textContent = "單字資料沒有載入，請重新整理頁面。";
+else render();
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
