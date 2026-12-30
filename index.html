@@ -78,6 +78,7 @@ input,textarea,select{font:inherit;color:var(--ink);background:var(--card);borde
 .say{min-height:1.6em;font-weight:700}
 .ex{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--bg);text-align:left;align-self:stretch}
 .ex button{margin-top:6px;padding:2px 10px;font-size:14px}
+.ex mark{background:var(--butter);color:#8a1c00;font-weight:700;border-radius:5px;padding:0 3px}
 @media (prefers-reduced-motion:no-preference){
   .hop{animation:hop .5s ease}
   @keyframes hop{40%{transform:translateY(-10px) rotate(-3deg)}}
@@ -204,10 +205,70 @@ const EX = new Map((window.EX_RAW || "").trim().split("\n").filter(Boolean).map(
   const [w,en,zh] = l.split("|");
   return [w, {en, zh}];
 }));
+/* 不規則變化：原形 → 過去式、過去分詞、複數等 */
+const IRR = Object.fromEntries(("arise:arose arisen|awake:awoke awoken|be:am is are was were been being|bear:bore borne born|beat:beaten|become:became|begin:began begun|bend:bent|bet:bet|bid:bade bidden|bind:bound|bite:bit bitten|bleed:bled|blow:blew blown|break:broke broken|breed:bred|bring:brought|build:built|burn:burnt|buy:bought|catch:caught|choose:chose chosen|cling:clung|come:came|creep:crept|deal:dealt|dig:dug|do:does did done|draw:drew drawn|dream:dreamt|drink:drank drunk|drive:drove driven|eat:ate eaten|fall:fell fallen|feed:fed|feel:felt|fight:fought|find:found|flee:fled|fling:flung|fly:flew flown|forbid:forbade forbidden|forecast:forecast|forget:forgot forgotten|forgive:forgave forgiven|freeze:froze frozen|get:got gotten|give:gave given|go:goes went gone|grind:ground|grow:grew grown|hang:hung|have:has had|hear:heard|hide:hid hidden|hold:held|keep:kept|kneel:knelt|know:knew known|lay:laid|lead:led|lean:leant|leap:leapt|learn:learnt|leave:left|lend:lent|lie:lay lain lying|light:lit|lose:lost|make:made|mean:meant|meet:met|mislead:misled|mistake:mistook mistaken|overcome:overcame|oversee:oversaw overseen|overtake:overtook overtaken|pay:paid|prove:proven|ride:rode ridden|ring:rang rung|rise:rose risen|run:ran|say:said|see:saw seen|seek:sought|sell:sold|send:sent|sew:sewn|shake:shook shaken|shine:shone|shoot:shot|show:shown|shrink:shrank shrunk|sing:sang sung|sink:sank sunk|sit:sat|sleep:slept|slide:slid|sling:slung|sow:sown|speak:spoke spoken|speed:sped|spend:spent|spill:spilt|spin:spun|spit:spat|spoil:spoilt|spring:sprang sprung|stand:stood|steal:stole stolen|stick:stuck|sting:stung|stride:strode|strike:struck stricken|string:strung|strive:strove striven|swear:swore sworn|sweep:swept|swell:swollen|swim:swam swum|swing:swung|take:took taken|teach:taught|tear:tore torn|tell:told|think:thought|throw:threw thrown|tread:trod trodden|understand:understood|undertake:undertook undertaken|undergo:underwent undergone|uphold:upheld|wake:woke woken|wear:wore worn|weave:wove woven|weep:wept|win:won|wind:wound|withdraw:withdrew withdrawn|withhold:withheld|withstand:withstood|wring:wrung|write:wrote written|good:better best|bad:worse worst|far:farther further|man:men|woman:women|child:children|foot:feet|tooth:teeth|mouse:mice|goose:geese|criterion:criteria|phenomenon:phenomena|datum:data|analysis:analyses|crisis:crises|basis:bases|thesis:theses|medium:media|curriculum:curricula|half:halves|shelf:shelves|knife:knives|life:lives|wife:wives|leaf:leaves|thief:thieves|loaf:loaves")
+  .split("|").map(s => { const [a,b] = s.split(":"); return [a, b.split(" ")]; }));
+
+function isForm(word, base){
+  const w = word.toLowerCase().replace(/[’']s$/, ""), b = base.toLowerCase();
+  if (w === b) return true;
+  const irr = IRR[b] || [];
+  if (irr.some(f => w === f || w === f + "s")) return true;
+  const tail = "(s|es|d|ed|r|er|st|est|ing|ings|ers|ly|n)?";
+  const stems = [b];
+  if (/e$/.test(b)) stems.push(b.slice(0,-1));
+  if (/y$/.test(b)) stems.push(b.slice(0,-1) + "i");
+  if (/ie$/.test(b)) stems.push(b.slice(0,-2) + "y");
+  if (/[aeiou][b-df-hj-np-tvz]$/.test(b)) stems.push(b + b.slice(-1));
+  if (/c$/.test(b)) stems.push(b + "k");
+  if (/le$/.test(b) && w === b.slice(0,-1) + "y") return true;
+  if (stems.some(s => new RegExp("^" + s.replace(/\./g,"\\.") + tail + "$").test(w))) return true;
+  /* 字首不規則：rebuild → rebuilt、underpay → underpaid */
+  const m = b.match(/^(re|un|over|under|out|mis|fore|up|with|off|inter)(.{2,})$/);
+  return !!(m && w.startsWith(m[1]) && (IRR[m[2]] || []).includes(w.slice(m[1].length)));
+}
+
+/* 回傳加上 <mark> 的例句（已跳脫） */
+function mark(sentence, head){
+  /* i.e.、e.g. 這類含句點的縮寫，直接照原字比對 */
+  if (head.includes(".") && sentence.includes(head))
+    return sentence.split(head).map(esc).join(`<mark>${esc(head)}</mark>`);
+  const parts = sentence.split(/([A-Za-zÀ-ÿ]+(?:[’'][A-Za-z]+)?)/);   // 單數索引是英文字
+  const words = [];
+  for (let i=1;i<parts.length;i+=2) words.push(i);
+  const all = head.split(/[\s\-\/]+/).filter(Boolean);
+  const core = all.filter(t => !/^(one's|oneself|someone|something|sb|sth)$/i.test(t));
+  const need = core.length ? core : all;   // 單字本身就是 someone / something 時不能濾掉
+  const same = (i, t) => isForm(parts[i], t) || (/^be$/i.test(t) && /^(am|is|are|was|were|been|being)$/i.test(parts[i]));
+  let best = [];
+  for (let s=0; s<words.length; s++){
+    if (!same(words[s], need[0])) continue;
+    const hit = [words[s]];
+    let at = s;
+    for (let k=1;k<need.length;k++){
+      let j = at+1;
+      while (j < words.length && j <= at+4 && !same(words[j], need[k])) j++;
+      if (j >= words.length || j > at+4) break;
+      hit.push(words[j]); at = j;
+    }
+    if (hit.length > best.length) best = hit;
+    if (best.length === need.length) break;
+  }
+  /* 合寫的情況：check-in 寫成 checkin、或字尾加長（employ → employment） */
+  if (!best.length){
+    const joined = need.join("").toLowerCase();
+    const i = words.find(i => parts[i].toLowerCase() === joined)
+      ?? words.find(i => joined.length >= 4 && parts[i].toLowerCase().startsWith(joined.replace(/(e|y)$/, "")));
+    if (i !== undefined) best = [i];
+  }
+  const set = new Set(best);
+  return parts.map((p,i) => set.has(i) ? `<mark>${esc(p)}</mark>` : esc(p)).join("");
+}
+
 function exHTML(x){
   const e = EX.get(x.w);
   if (!e) return "";
-  return `<div class="ex"><p lang="en">${esc(e.en)}</p><p class="muted">${esc(e.zh)}</p>
+  return `<div class="ex"><p lang="en">${mark(e.en, x.w)}</p><p class="muted">${esc(e.zh)}</p>
     <button data-act="say" data-w="${esc(e.en)}" aria-label="播放例句">🔊 唸例句</button></div>`;
 }
 
