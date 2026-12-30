@@ -76,6 +76,8 @@ button:active{transform:translateY(1px)}
 .opts button.good{color:var(--good)} .opts button.bad{color:var(--bad)}
 input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%}
 .say{min-height:1.6em;font-weight:700}
+.ex{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--bg);text-align:left;align-self:stretch}
+.ex button{margin-top:6px;padding:2px 10px;font-size:14px}
 @media (prefers-reduced-motion:no-preference){
   .hop{animation:hop .5s ease}
   @keyframes hop{40%{transform:translateY(-10px) rotate(-3deg)}}
@@ -91,6 +93,7 @@ input,textarea,select{font:inherit;color:var(--ink);background:var(--card);borde
 <body>
 <main id="app">載入單字中…</main>
 <script src="words.js"></script>
+<script src="examples.js"></script>
 <script>
 "use strict";
 const SIZE = 30;
@@ -197,9 +200,20 @@ function openRound(n){
 
 const tag = x => `<span class="pos">${esc(x.p)}</span> <span class="ipa">/${esc(x.ipa)}/</span>`;
 
+const EX = new Map((window.EX_RAW || "").trim().split("\n").filter(Boolean).map(l => {
+  const [w,en,zh] = l.split("|");
+  return [w, {en, zh}];
+}));
+function exHTML(x){
+  const e = EX.get(x.w);
+  if (!e) return "";
+  return `<div class="ex"><p lang="en">${esc(e.en)}</p><p class="muted">${esc(e.zh)}</p>
+    <button data-act="say" data-w="${esc(e.en)}" aria-label="播放例句">🔊 唸例句</button></div>`;
+}
+
 function itemHTML(x){
   return `<div class="item"><span class="e">${x.emo}</span>
-    <div class="t"><b>${esc(x.w)}</b>${tag(x)}<br>${esc(x.zh)}</div>
+    <div class="t"><b>${esc(x.w)}</b>${tag(x)}<br>${esc(x.zh)}${exHTML(x)}</div>
     <button data-act="say" data-w="${esc(x.w)}" aria-label="播放 ${esc(x.w)} 發音">🔊</button>
     <button class="${S.u[x.w]?"bad":""}" data-act="toggle" data-w="${esc(x.w)}" aria-pressed="${!!S.u[x.w]}">${S.u[x.w]?"不熟":S.k[x.w]?"熟悉":"標記"}</button></div>`;
 }
@@ -220,6 +234,7 @@ function vRound(){
       <div class="row" style="justify-content:center">
         <button data-act="say" data-w="${esc(x.w)}">🔊 發音</button>
         <button data-act="slow" data-w="${esc(x.w)}">🐢 慢速</button></div>
+      ${exHTML(x)}
       <div class="muted">${S.u[x.w]?"目前標記：不熟":S.k[x.w]?"目前標記：熟悉":"尚未標記"}</div>
     </div>
     <div class="row"><button class="bad grow" data-act="rate" data-v="u">😵 不熟</button><button class="good grow" data-act="rate" data-v="k">😺 熟悉</button></div>
@@ -288,6 +303,7 @@ function vQuiz(){
   <div class="panel flash">${head}<button data-act="say" data-w="${esc(x.w)}">🔊 再聽一次</button></div>
   <div class="opts">${opts}</div>
   ${answered ? `<p class="say" role="status">${ok?"答對了！":`正確答案：${esc(x.w)}（${esc(x.zh)}），已加入不熟表單。`}</p>
+    ${exHTML(x)}
     <button class="primary" data-act="next">${V.i+1<V.q.length?"下一題":"看成績"}</button>` : ""}`;
 }
 function pick(i){
