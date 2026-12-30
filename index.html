@@ -145,6 +145,17 @@ function cat(mood){
   <path d="M24 100q36 18 72 0" stroke="#0f7c78" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="110" r="7" fill="#ffd766"/></svg>`;
 }
 
+/* 外觀：預設淺色，不跟隨手機的深色模式；使用者選過就記住 */
+const THEME_KEY = "toeicCat.theme";
+let theme = "light";
+try { if (localStorage.getItem(THEME_KEY) === "dark") theme = "dark"; } catch (e) {}
+function applyTheme(){
+  document.documentElement.dataset.theme = theme;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = theme === "dark" ? "#12252a" : "#eaf6f4";
+}
+applyTheme();
+
 /* ---------- 畫面狀態 ---------- */
 let V = {name:"home"};
 function go(v){ V = v; render(); window.scrollTo(0,0); }
@@ -182,6 +193,7 @@ function vHome(){
     </div>
   </div>
   <div class="row"><button class="grow" data-act="search">🔍 查單字</button><button class="grow" data-act="backup">💾 備份進度</button></div>
+  <button data-act="theme">${theme==="dark"?"☀️ 切換成淺色":"🌙 切換成深色"}</button>
   <div class="panel">
     <h2>回合集章卡</h2>
     <p class="muted" style="margin-bottom:10px">回合 1 起是最常考單字，越後面越進階。</p>
@@ -437,6 +449,10 @@ app.addEventListener("click", e => {
   const d = b.dataset;
   switch (d.act){
     case "home": go({name:"home"}); break;
+    case "theme":
+      theme = theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, theme); } catch (err) {}
+      applyTheme(); render(); break;
     case "open": openRound(+d.n); break;
     case "round": openRound(+d.n); break;
     case "mode":
